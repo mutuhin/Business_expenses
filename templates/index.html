@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Business Expense Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    td, th {
+      font-size: 0.85rem;
+      padding-top: 0.25rem;
+      padding-bottom: 0.25rem;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+  <div class="max-w-6xl mx-auto px-4 py-10">
+    <h1 class="text-3xl font-bold mb-6 text-center">💼 Business Expense Tracker</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+      <!-- Expense Form -->
+      <form method="POST" class="bg-white p-6 rounded-lg shadow-md space-y-4" novalidate>
+        <input type="hidden" name="form_type" value="expense" />
+        <h2 class="text-xl font-semibold mb-2">Add Expense</h2>
+
+        <input type="number" step="0.01" name="amount" placeholder="Amount (optional)"
+               class="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400" />
+
+        <select name="category" required
+                class="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400">
+          <option value="">-- Select Category --</option>
+          <option value="Home">Home</option>
+          <option value="Business">Business</option>
+          <option value="Farming">Farming</option>
+          <option value="Trollys">Trollys</option>
+          <option value="Excavator">Excavator</option>
+          <option value="Self">Self</option>
+        </select>
+
+        <input type="text" name="description" placeholder="Description"
+               class="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400" />
+
+        <input type="date" name="date" value="{{ datetime_now }}"
+               class="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-400" />
+
+        <button type="submit"
+                class="bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700 transition w-full">
+          Add Expense
+        </button>
+      </form>
+
+      <!-- Credit Form -->
+      <form method="POST" class="bg-white p-6 rounded-lg shadow-md space-y-4" novalidate>
+        <input type="hidden" name="form_type" value="credit" />
+        <h2 class="text-xl font-semibold mb-2">Add Credit (Money Added)</h2>
+
+        <input type="number" step="0.01" name="amount" placeholder="Amount (optional)"
+               class="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-green-400" />
+
+        <select name="category" required
+                class="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-green-400">
+          <option value="">-- Select Category --</option>
+          <option value="Home">Home</option>
+          <option value="Business">Business</option>
+          <option value="Farming">Farming</option>
+          <option value="Trollys">Trollys</option>
+          <option value="Excavator">Excavator</option>
+          <option value="Self">Self</option>
+        </select>
+
+        <input type="text" name="description" placeholder="Description (optional)"
+               class="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-green-400" />
+
+        <input type="date" name="date" value="{{ datetime_now }}"
+               class="border rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-green-400" />
+
+        <button type="submit"
+                class="bg-green-600 text-white rounded px-4 py-2 hover:bg-green-700 transition w-full">
+          Add Credit
+        </button>
+      </form>
+    </div>
+
+    <!-- Category filter form -->
+    <form method="GET" class="mb-6 flex items-center space-x-3">
+      <label for="category" class="font-semibold">Select Category to View:</label>
+      <select id="category" name="category"
+              class="border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="">-- Select Category --</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit"
+              class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+        View
+      </button>
+    </form>
+
+    {% if selected_category %}
+      <h2 class="text-2xl font-bold mb-4">Expenses & Credits for category: {{ selected_category }}</h2>
+
+      <div class="bg-white p-4 rounded-lg shadow-md overflow-x-auto">
+        <table class="min-w-full table-auto border-collapse">
+          <thead>
+            <tr class="bg-gray-200 text-left">
+              <th class="px-4 border-b w-32">Date</th>
+              <th class="px-4 border-b">Expense Description</th>
+              <th class="px-4 border-b w-28 text-right">Expense</th>
+              <th class="px-4 border-b w-28 text-right">Credit</th>
+              <th class="px-4 border-b">Credit Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for date, items in grouped.items() %}
+              <tr class="bg-gray-100 text-sm font-semibold">
+                <td class="px-4 border-b py-1" colspan="5">{{ date }}</td>
+              </tr>
+
+              {% for item in items %}
+                {% set is_credit = item.amount < 0 %}
+                {% set is_pabo = 'pabo' in (item.description or '').lower() %}
+                {% set is_dise = 'dise' in (item.description or '').lower() %}
+                {% set row_class = 'hover:bg-gray-50' %}
+                {% if is_pabo %}
+                  {% set row_class = 'bg-yellow-100' %}
+                {% elif is_dise %}
+                  {% set row_class = 'bg-green-100' %}
+                {% endif %}
+
+                <tr class="{{ row_class }}">
+                  <td class="px-4 border-b py-1"></td>
+                  <td class="px-4 border-b py-1">{% if not is_credit %}{{ item.description or '-' }}{% endif %}</td>
+                  <td class="px-4 border-b py-1 text-red-600 text-right">
+                    {% if item.amount > 0 %}{{ "%.2f"|format(item.amount) }}{% endif %}
+                  </td>
+                  <td class="px-4 border-b py-1 text-green-600 text-right">
+                    {% if item.amount < 0 %}{{ "%.2f"|format(-item.amount) }}{% endif %}
+                  </td>
+                  <td class="px-4 border-b py-1">{% if is_credit %}{{ item.description or '-' }}{% endif %}</td>
+                </tr>
+              {% endfor %}
+
+              <tr class="bg-gray-50 text-sm">
+                <td></td>
+                <td></td>
+                <td class="px-4 border-t py-1 text-red-700 text-right">
+                  {{ "%.2f"|format(date_totals[date].expense_sum) }}
+                </td>
+                <td class="px-4 border-t py-1 text-green-700 text-right">
+                  {{ "%.2f"|format(date_totals[date].credit_sum) }}
+                </td>
+                <td></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="font-extrabold bg-gray-100 text-xl hover:bg-gray-200 transition">
+              <td colspan="2" class="py-3 px-4 border-t text-center">Net Amount</td>
+              <td colspan="3" class="py-3 px-4 border-t text-center">
+                {% if grand_net >= 0 %}
+                  <span class="text-green-800">+{{ "%.2f"|format(grand_net) }}</span>
+                {% else %}
+                  <span class="text-red-800">{{ "%.2f"|format(grand_net) }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</body>
+</html>
